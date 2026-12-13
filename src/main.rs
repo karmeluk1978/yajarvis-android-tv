@@ -123,12 +123,12 @@ impl Plugin for AndroidTv {
 
     fn tools(&self) -> Vec<Value> {
         vec![
-            json!({"type":"function","function":{"name":"android_tv_status","description":"Проверить подключение к Android TV и получить модель телевизора.","parameters":{"type":"object","properties":{},"additionalProperties":false}}}),
-            json!({"type":"function","function":{"name":"android_tv_home","description":"Перейти на главный экран Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}}),
-            json!({"type":"function","function":{"name":"android_tv_play_pause","description":"Переключить воспроизведение или паузу на Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}}),
-            json!({"type":"function","function":{"name":"android_tv_volume_set","description":"Установить громкость Android TV от 0 до 100.","parameters":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"],"additionalProperties":false}}}),
-            json!({"type":"function","function":{"name":"android_tv_launch_app","description":"Запустить приложение Android TV по package ID.","parameters":{"type":"object","properties":{"package":{"type":"string","minLength":3,"maxLength":160}},"required":["package"],"additionalProperties":false}}}),
-            json!({"type":"function","function":{"name":"android_tv_youtube_search","description":"Открыть поиск YouTube на Android TV по запросу пользователя.","parameters":{"type":"object","properties":{"query":{"type":"string","minLength":1,"maxLength":160}},"required":["query"],"additionalProperties":false}}})
+            json!({"type":"function","name":"android_tv_status","description":"Проверить подключение к Android TV и получить модель телевизора.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_home","description":"Перейти на главный экран Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_play_pause","description":"Переключить воспроизведение или паузу на Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_volume_set","description":"Установить громкость Android TV от 0 до 100.","parameters":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"],"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_launch_app","description":"Запустить приложение Android TV по package ID.","parameters":{"type":"object","properties":{"package":{"type":"string","minLength":3,"maxLength":160}},"required":["package"],"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_youtube_search","description":"Открыть поиск YouTube на Android TV по запросу пользователя.","parameters":{"type":"object","properties":{"query":{"type":"string","minLength":1,"maxLength":160}},"required":["query"],"additionalProperties":false}})
         ]
     }
 }
