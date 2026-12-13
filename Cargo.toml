@@ -1,0 +1,16 @@
+[package]
+name = "yajarvis-android-tv"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Android TV ADB plugin for YaJarvis"
+
+[[bin]]
+name = "android-tv"
+path = "src/main.rs"
+
+[dependencies]
+jarvis-plugin-sdk = { git = "https://github.com/newfpv/YaJarvis", rev = "1584d4211a99ae2af67de8386c257953be294519", package = "jarvis-plugin-sdk", features = ["process"] }
+rsadb = { version = "0.1.1", default-features = false, features = ["tcp"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
