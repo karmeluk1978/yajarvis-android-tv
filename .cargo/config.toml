@@ -1,4 +1,2 @@
-[Reading 2 lines from start (total: 2 lines, 0 remaining)]
-
 [target.aarch64-unknown-linux-musl]
 linker = "aarch64-linux-gnu-gcc"
