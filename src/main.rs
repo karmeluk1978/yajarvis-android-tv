@@ -67,13 +67,13 @@ impl Plugin for AndroidTv {
                 "tool.android_tv_home" => {
                     self.with_device(|device| Box::pin(async move {
                         let output = device.shell("input keyevent 3").await.map_err(|e| e.to_string())?;
-                        Ok(json!({"sent":true,"output":output.stdout_lossy()}))
+                        Ok(json!({"sent":true,"output":output.stdout_text()}))
                     })).await
                 }
                 "tool.android_tv_play_pause" => {
                     self.with_device(|device| Box::pin(async move {
                         let output = device.shell("input keyevent 85").await.map_err(|e| e.to_string())?;
-                        Ok(json!({"sent":true,"output":output.stdout_lossy()}))
+                        Ok(json!({"sent":true,"output":output.stdout_text()}))
                     })).await
                 }
                 "tool.android_tv_volume_set" => {
@@ -82,7 +82,7 @@ impl Plugin for AndroidTv {
                     self.with_device(|device| Box::pin(async move {
                         let command = format!("cmd media_session volume --set {volume}");
                         let output = device.shell(&command).await.map_err(|e| e.to_string())?;
-                        Ok(json!({"sent":true,"volume":volume,"output":output.stdout_lossy()}))
+                        Ok(json!({"sent":true,"volume":volume,"output":output.stdout_text()}))
                     })).await
                 }
                 "tool.android_tv_launch_app" => {
@@ -93,7 +93,7 @@ impl Plugin for AndroidTv {
                     self.with_device(|device| Box::pin(async move {
                         let command = format!("monkey -p {} 1", Self::shell_quote(&package)?);
                         let output = device.shell(&command).await.map_err(|e| e.to_string())?;
-                        Ok(json!({"sent":true,"package":package,"output":output.stdout_lossy()}))
+                        Ok(json!({"sent":true,"package":package,"output":output.stdout_text()}))
                     })).await
                 }
                 "tool.android_tv_youtube_search" => {
@@ -102,7 +102,7 @@ impl Plugin for AndroidTv {
                     self.with_device(|device| Box::pin(async move {
                         let command = format!("am start -a android.intent.action.VIEW -d {}", Self::shell_quote(&format!("https://www.youtube.com/results?search_query={encoded}"))?);
                         let output = device.shell(&command).await.map_err(|e| e.to_string())?;
-                        Ok(json!({"sent":true,"query":query,"output":output.stdout_lossy()}))
+                        Ok(json!({"sent":true,"query":query,"output":output.stdout_text()}))
                     })).await
                 }
                 _ => Err(format!("Неизвестный метод плагина: {method}")),
