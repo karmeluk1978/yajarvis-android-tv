@@ -10,7 +10,9 @@
   "api": 1,
   "category": "media",
   "icon": "tv",
-  "provides": ["tools"],
+  "provides": [
+    "tools"
+  ],
   "min_core": "0.10.0",
   "settings": [
     {
@@ -30,12 +32,6 @@
       "label": "Тайм-аут подключения (сек.)",
       "type": "number",
       "default": 8
-    },
-    {
-      "key": "youtube_package",
-      "label": "Package ID YouTube",
-      "type": "text",
-      "default": "com.google.android.youtube.tv"
     }
   ]
 }
