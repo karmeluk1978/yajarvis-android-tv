@@ -1,0 +1,41 @@
+{
+  "id": "android-tv",
+  "name": "Android TV",
+  "version": "0.1.0",
+  "description": "Управление Android TV по локальной сети через ADB: состояние, громкость, приложения и YouTube.",
+  "author": "karmeluk1978",
+  "kind": "rust",
+  "main": "android-tv",
+  "arch": "arm64",
+  "api": 1,
+  "category": "media",
+  "icon": "tv",
+  "provides": ["tools"],
+  "min_core": "0.10.0",
+  "settings": [
+    {
+      "key": "tv_host",
+      "label": "IP-адрес или имя Android TV",
+      "type": "text",
+      "default": "192.168.100.5"
+    },
+    {
+      "key": "tv_port",
+      "label": "ADB TCP-порт",
+      "type": "number",
+      "default": 5555
+    },
+    {
+      "key": "connect_timeout_secs",
+      "label": "Тайм-аут подключения (сек.)",
+      "type": "number",
+      "default": 8
+    },
+    {
+      "key": "youtube_package",
+      "label": "Package ID YouTube",
+      "type": "text",
+      "default": "com.google.android.youtube.tv"
+    }
+  ]
+}
