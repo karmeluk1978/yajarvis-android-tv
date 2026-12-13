@@ -47,6 +47,28 @@ impl AndroidTv {
         Ok(format!("'{}'", value.replace('\'', "'\\''")))
     }
 
+
+    fn parse_volume_range(output: &str) -> Result<(u32, u32), String> {
+        let range = output.split_once("range [")
+            .map(|(_, tail)| tail)
+            .ok_or_else(|| format!("Не удалось определить диапазон громкости: {output}"))?;
+        let range = range.split_once(']').map(|(value, _)| value)
+            .ok_or_else(|| format!("Некорректный диапазон громкости: {output}"))?;
+        let (min, max) = range.split_once("..")
+            .ok_or_else(|| format!("Некорректный диапазон громкости: {output}"))?;
+        let min = min.trim().parse::<u32>().map_err(|_| "Некорректное минимальное значение громкости".to_string())?;
+        let max = max.trim().parse::<u32>().map_err(|_| "Некорректное максимальное значение громкости".to_string())?;
+        if max <= min {
+            return Err(format!("Недопустимый диапазон громкости: {min}..{max}"));
+        }
+        Ok((min, max))
+    }
+
+    fn percent_to_volume_index(percent: u64, min: u32, max: u32) -> u32 {
+        let span = max - min;
+        min + ((span as u64 * percent + 50) / 100) as u32
+    }
+
     async fn execute_tool(&self, name: &str, args: Value) -> Result<Value, String> {
         match name {
             "android_tv_status" => {
@@ -69,11 +91,17 @@ impl AndroidTv {
                 let volume = args.get("volume").and_then(Value::as_u64).ok_or_else(|| "Параметр volume обязателен (0–100)".to_string())?;
                 if volume > 100 { return Err("Громкость должна быть от 0 до 100".into()); }
                 let device = self.connect().await?;
-                let output = device.shell(&format!("cmd media_session volume --set {volume}")).await.map_err(|e| e.to_string())?;
+                let current = device.shell("cmd media_session volume --get").await.map_err(|e| e.to_string())?;
+                if !current.success() {
+                    return Err(format!("Не удалось прочитать диапазон громкости: {}", current.stderr_text()));
+                }
+                let (min, max) = Self::parse_volume_range(&current.stdout_text())?;
+                let index = Self::percent_to_volume_index(volume, min, max);
+                let output = device.shell(&format!("cmd media_session volume --show --set {index}")).await.map_err(|e| e.to_string())?;
                 if !output.success() {
                     return Err(format!("Не удалось установить громкость: {}", output.stderr_text()));
                 }
-                Ok(json!({"sent":true,"volume":volume,"output":output.stdout_text()}))
+                Ok(json!({"sent":true,"volume_percent":volume,"volume_index":index,"volume_min":min,"volume_max":max,"output":output.stdout_text()}))
             }
             "android_tv_launch_app" => {
                 let package = args.get("package").and_then(Value::as_str).ok_or_else(|| "Параметр package обязателен".to_string())?.to_owned();
@@ -139,4 +167,30 @@ async fn main() -> std::io::Result<()> {
         let key_dir = std::env::current_dir().map_err(|e| e.to_string())?.join("keys");
         Ok(Box::new(AndroidTv { settings: Value::Object(init.settings), key_dir }))
     }).await
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::AndroidTv;
+
+    #[test]
+    fn parses_android_volume_range() {
+        assert_eq!(AndroidTv::parse_volume_range("[V] volume is 7 in range [0..25]").unwrap(), (0, 25));
+        assert_eq!(AndroidTv::parse_volume_range("volume is 3 in range [1..15]").unwrap(), (1, 15));
+    }
+
+    #[test]
+    fn maps_percentage_to_native_volume_index() {
+        assert_eq!(AndroidTv::percent_to_volume_index(0, 0, 25), 0);
+        assert_eq!(AndroidTv::percent_to_volume_index(50, 0, 25), 13);
+        assert_eq!(AndroidTv::percent_to_volume_index(100, 0, 25), 25);
+        assert_eq!(AndroidTv::percent_to_volume_index(50, 1, 15), 8);
+    }
+
+    #[test]
+    fn rejects_invalid_volume_ranges() {
+        assert!(AndroidTv::parse_volume_range("volume unknown").is_err());
+        assert!(AndroidTv::parse_volume_range("volume is 3 in range [5..5]").is_err());
+    }
 }
