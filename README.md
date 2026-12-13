@@ -1,5 +1,3 @@
-[Reading 45 lines from start (total: 45 lines, 0 remaining)]
-
 # YaJarvis Android TV
 
 Нативный Rust-плагин для управления Android TV по локальной сети через ADB TCP.
