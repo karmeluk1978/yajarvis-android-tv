@@ -1,5 +1,3 @@
-[Reading 296 lines from start (total: 296 lines, 0 remaining)]
-
 use jarvis_plugin_sdk::{Plugin, Response, Value, json, process};
 use rsadb::{Device, Session, auth, transport};
 use std::{path::PathBuf, time::Duration};
