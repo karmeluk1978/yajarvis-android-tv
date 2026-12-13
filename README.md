@@ -1,3 +1,5 @@
+[Reading 45 lines from start (total: 45 lines, 0 remaining)]
+
 # YaJarvis Android TV
 
 Нативный Rust-плагин для управления Android TV по локальной сети через ADB TCP.
@@ -24,6 +26,7 @@ Android принимает индекс громкости в системном
 ## Сборка
 
 Целевая платформа YaJarvis для Yandex Station Midi:
+Для Ubuntu/WSL: sudo apt install build-essential gcc-aarch64-linux-gnu. В репозитории уже задан cross-linker в .cargo/config.toml.
 
 ```sh
 rustup target add aarch64-unknown-linux-musl
@@ -41,4 +44,4 @@ cargo build --release --target aarch64-unknown-linux-musl
 
 ## Статус проверки
 
-Реализация инструментов и протокола RPC опубликована. Добавлены unit-тесты преобразования громкости и разбора диапазона Android. Компиляция, запуск тестов и проверка на реальном Android TV пока не выполнены. На Яндекс Станцию плагин не устанавливался.
+Проверено: cargo test --all-targets (3 теста), cargo clippy --all-targets -- -D warnings, cargo fmt -- --check и release cross-build для aarch64-unknown-linux-musl. Проверка на реальном Android TV не выполнялась.
