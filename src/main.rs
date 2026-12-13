@@ -216,12 +216,16 @@ impl AndroidTv {
     }
 }
 
+fn command_passthrough_response() -> Value {
+    Value::Null
+}
+
 impl Plugin for AndroidTv {
     fn request(&self, method: &str, params: Value) -> Response<'_> {
         let method = method.to_owned();
         Box::pin(async move {
             match method.as_str() {
-                "command" => Ok(json!("Плагин Android TV загружен.")),
+                "command" => Ok(command_passthrough_response()),
                 "tool" => {
                     let name = params
                         .get("name")
@@ -267,6 +271,11 @@ async fn main() -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::AndroidTv;
+
+    #[test]
+    fn command_handler_returns_null_for_passthrough() {
+        assert!(super::command_passthrough_response().is_null());
+    }
 
     #[test]
     fn parses_android_volume_range() {
