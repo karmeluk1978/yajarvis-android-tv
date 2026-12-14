@@ -1,7 +1,7 @@
 {
   "id": "android-tv",
   "name": "Android TV",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Управление Android TV по локальной сети через ADB: состояние, громкость, приложения и YouTube.",
   "author": "karmeluk1978",
   "kind": "rust",

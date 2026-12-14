@@ -1,6 +1,10 @@
+mod alice;
+mod commands;
+mod listener;
+
 use jarvis_plugin_sdk::{Plugin, Response, Value, json, process};
 use rsadb::{Device, Session, auth, transport};
-use std::{path::PathBuf, time::Duration};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 struct AndroidTv {
     settings: Value,
@@ -216,12 +220,15 @@ impl AndroidTv {
     }
 }
 
-impl Plugin for AndroidTv {
+struct TvPlugin(Arc<AndroidTv>);
+
+impl Plugin for TvPlugin {
     fn request(&self, method: &str, params: Value) -> Response<'_> {
         let method = method.to_owned();
         Box::pin(async move {
             match method.as_str() {
-                "command" => Ok(json!("Плагин Android TV загружен.")),
+                // null — «не моё»: фраза Джарвиса идёт дальше к модели.
+                "command" => Ok(Value::Null),
                 "tool" => {
                     let name = params
                         .get("name")
@@ -231,7 +238,7 @@ impl Plugin for AndroidTv {
                         .get("arguments")
                         .cloned()
                         .unwrap_or_else(|| json!({}));
-                    self.execute_tool(name, args).await
+                    self.0.execute_tool(name, args).await
                 }
                 _ => Err(format!("Неизвестный метод плагина: {method}")),
             }
@@ -256,10 +263,12 @@ async fn main() -> std::io::Result<()> {
         let key_dir = std::env::current_dir()
             .map_err(|e| e.to_string())?
             .join("keys");
-        Ok(Box::new(AndroidTv {
+        let tv = Arc::new(AndroidTv {
             settings: Value::Object(init.settings),
             key_dir,
-        }))
+        });
+        listener::spawn(tv.clone());
+        Ok(Box::new(TvPlugin(tv)))
     })
     .await
 }
