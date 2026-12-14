@@ -39,6 +39,18 @@ impl AndroidTv {
             .unwrap_or(fallback)
     }
 
+    fn keycode_for_action(name: &str) -> Option<u32> {
+        match name {
+            "android_tv_power_on" => Some(224),  // KEYCODE_WAKEUP
+            "android_tv_power_off" => Some(223), // KEYCODE_SLEEP
+            "android_tv_home" => Some(3),        // KEYCODE_HOME
+            "android_tv_pause" => Some(127),     // KEYCODE_MEDIA_PAUSE
+            "android_tv_resume" => Some(126),    // KEYCODE_MEDIA_PLAY
+            "android_tv_play_pause" => Some(85), // legacy KEYCODE_MEDIA_PLAY_PAUSE
+            _ => None,
+        }
+    }
+
     async fn connect(&self) -> Result<Device<Session>, String> {
         let host = self.setting_string("tv_host", "192.168.100.5");
         let port = self.setting_u64("tv_port", 5555);
@@ -127,9 +139,15 @@ impl AndroidTv {
                     json!({"connected":true,"model":model,"manufacturer":manufacturer,"android_version":android}),
                 )
             }
-            "android_tv_home" | "android_tv_play_pause" => {
+            "android_tv_power_on"
+            | "android_tv_power_off"
+            | "android_tv_home"
+            | "android_tv_pause"
+            | "android_tv_resume"
+            | "android_tv_play_pause" => {
                 let device = self.connect().await?;
-                let key = if name == "android_tv_home" { 3 } else { 85 };
+                let key = Self::keycode_for_action(name)
+                    .ok_or_else(|| format!("Неизвестное действие Android TV: {name}"))?;
                 let output = device
                     .shell(&format!("input keyevent {key}"))
                     .await
@@ -264,8 +282,12 @@ impl Plugin for TvPlugin {
     fn tools(&self) -> Vec<Value> {
         vec![
             json!({"type":"function","name":"android_tv_status","description":"Проверить подключение к Android TV и получить модель телевизора.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_power_on","description":"Включить или разбудить Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_power_off","description":"Выключить или перевести Android TV в сон.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
             json!({"type":"function","name":"android_tv_home","description":"Перейти на главный экран Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
-            json!({"type":"function","name":"android_tv_play_pause","description":"Переключить воспроизведение или паузу на Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_pause","description":"Поставить воспроизведение на паузу на Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_resume","description":"Продолжить воспроизведение на Android TV.","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
+            json!({"type":"function","name":"android_tv_play_pause","description":"Переключить воспроизведение или паузу на Android TV (совместимость).","parameters":{"type":"object","properties":{},"additionalProperties":false}}),
             json!({"type":"function","name":"android_tv_volume_set","description":"Установить громкость Android TV от 0 до 100.","parameters":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"],"additionalProperties":false}}),
             json!({"type":"function","name":"android_tv_launch_app","description":"Запустить приложение Android TV по package ID.","parameters":{"type":"object","properties":{"package":{"type":"string","minLength":3,"maxLength":160}},"required":["package"],"additionalProperties":false}}),
             json!({"type":"function","name":"android_tv_youtube_search","description":"Открыть поиск YouTube на Android TV по запросу пользователя.","parameters":{"type":"object","properties":{"query":{"type":"string","minLength":1,"maxLength":160}},"required":["query"],"additionalProperties":false}}),
@@ -317,5 +339,27 @@ mod tests {
     fn rejects_invalid_volume_ranges() {
         assert!(AndroidTv::parse_volume_range("volume unknown").is_err());
         assert!(AndroidTv::parse_volume_range("volume is 3 in range [5..5]").is_err());
+    }
+
+    #[test]
+    fn power_and_media_actions_use_distinct_keycodes() {
+        assert_eq!(
+            AndroidTv::keycode_for_action("android_tv_power_on"),
+            Some(224)
+        );
+        assert_eq!(
+            AndroidTv::keycode_for_action("android_tv_power_off"),
+            Some(223)
+        );
+        assert_eq!(AndroidTv::keycode_for_action("android_tv_pause"), Some(127));
+        assert_eq!(
+            AndroidTv::keycode_for_action("android_tv_resume"),
+            Some(126)
+        );
+        assert_ne!(
+            AndroidTv::keycode_for_action("android_tv_pause"),
+            AndroidTv::keycode_for_action("android_tv_resume")
+        );
+        assert_eq!(AndroidTv::keycode_for_action("unknown"), None);
     }
 }
