@@ -4,16 +4,28 @@ mod listener;
 
 use jarvis_plugin_sdk::{Plugin, Response, Value, json, process};
 use rsadb::{Device, Session, auth, transport};
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, RwLock},
+    time::Duration,
+};
 
 struct AndroidTv {
-    settings: Value,
+    settings: RwLock<Value>,
     key_dir: PathBuf,
 }
 
 impl AndroidTv {
-    fn setting_string(&self, key: &str, fallback: &str) -> String {
+    /// Копия настроек: панель может менять их во время работы.
+    fn settings(&self) -> Value {
         self.settings
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn setting_string(&self, key: &str, fallback: &str) -> String {
+        self.settings()
             .get(key)
             .and_then(Value::as_str)
             .unwrap_or(fallback)
@@ -21,7 +33,7 @@ impl AndroidTv {
     }
 
     fn setting_u64(&self, key: &str, fallback: u64) -> u64 {
-        self.settings
+        self.settings()
             .get(key)
             .and_then(Value::as_u64)
             .unwrap_or(fallback)
@@ -223,6 +235,10 @@ impl AndroidTv {
 struct TvPlugin(Arc<AndroidTv>);
 
 impl Plugin for TvPlugin {
+    fn configure(&self, settings: jarvis_plugin_sdk::Map<String, Value>) {
+        *self.0.settings.write().unwrap_or_else(|e| e.into_inner()) = Value::Object(settings);
+    }
+
     fn request(&self, method: &str, params: Value) -> Response<'_> {
         let method = method.to_owned();
         Box::pin(async move {
@@ -264,7 +280,7 @@ async fn main() -> std::io::Result<()> {
             .map_err(|e| e.to_string())?
             .join("keys");
         let tv = Arc::new(AndroidTv {
-            settings: Value::Object(init.settings),
+            settings: RwLock::new(Value::Object(init.settings)),
             key_dir,
         });
         listener::spawn(tv.clone());

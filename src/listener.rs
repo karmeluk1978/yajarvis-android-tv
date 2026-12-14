@@ -68,7 +68,7 @@ fn session(
         if connected.elapsed() < SNAPSHOT {
             continue;
         }
-        let Some(command) = commands::parse(&heard.text) else {
+        let Some(command) = commands::parse(&heard.text, &tv.settings()) else {
             continue;
         };
         eprintln!("android-tv: команда {command:?}");
