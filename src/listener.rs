@@ -1,7 +1,5 @@
-//! Фоновый поток: слушает Алису, перехватывает команды телевизору и отвечает её голосом.
-
-use crate::{AndroidTv, alice, commands, commands::Command};
-use jarvis_plugin_sdk::{Value, json};
+//! Background Alice listener: user-defined commands only.
+use crate::{AndroidTv, alice, commands};
 use std::{
     net::{SocketAddr, TcpStream},
     sync::Arc,
@@ -67,140 +65,53 @@ fn session(
             continue;
         }
 
-        // Один снимок настроек используется и для распознавания, и для ответа.
-        let settings = tv.settings();
-        let Some(command) = commands::parse(&heard.text, &settings) else {
+        let stored = tv.rules.list();
+        let Some(command) = commands::match_command(&heard.text, &stored) else {
             continue;
         };
-        eprintln!("android-tv: команда {command:?}");
+        eprintln!(
+            "android-tv: пользовательская команда {} ({})",
+            command.name, command.id
+        );
+
+        // Cancel Alice's default response for every matched command, including silent replies.
         alice::send(&mut stream, &alice::cancel_frame())?;
-
-        if let Some(reply) = runtime.block_on(execute(tv, command, &settings))
-            && !reply.is_empty()
-        {
+        let result = runtime.block_on(tv.execute_user_action(&command.action, &command.captures));
+        let reply = match result {
+            Ok(()) => commands::substitute(&command.success_reply, &command.captures),
+            Err(error) => {
+                eprintln!("android-tv: выполнение {}: {error}", command.id);
+                commands::substitute(&command.error_reply, &command.captures)
+            }
+        };
+        if !reply.trim().is_empty() {
             thread::sleep(Duration::from_millis(200));
-            alice::send(&mut stream, &alice::vocalize_frame(&reply))?;
-        }
-    }
-}
-
-fn message(settings: &Value, key: &str, default: &str) -> Option<String> {
-    let text = settings
-        .get(key)
-        .and_then(Value::as_str)
-        .unwrap_or(default)
-        .trim();
-    (!text.is_empty()).then(|| text.to_owned())
-}
-
-async fn execute(tv: &AndroidTv, command: Command, settings: &Value) -> Option<String> {
-    let (tool, args, success_key, success_default, error_key, error_default) = match command {
-        Command::PowerOn => (
-            "android_tv_power_on",
-            json!({}),
-            "success_tv_on",
-            "",
-            "error_tv_on",
-            "Не удалось включить телевизор",
-        ),
-        Command::PowerOff => (
-            "android_tv_power_off",
-            json!({}),
-            "success_tv_off",
-            "",
-            "error_tv_off",
-            "Не удалось выключить телевизор",
-        ),
-        Command::Volume(volume) => (
-            "android_tv_volume_set",
-            json!({ "volume": volume }),
-            "success_volume",
-            "Готово",
-            "error_volume",
-            "Не удалось установить громкость",
-        ),
-        Command::OpenYoutube => (
-            "android_tv_launch_app",
-            json!({ "package": "com.google.android.youtube.tv" }),
-            "success_youtube_open",
-            "Готово",
-            "error_youtube_open",
-            "Не удалось открыть YouTube",
-        ),
-        Command::SearchYoutube(query) => (
-            "android_tv_youtube_search",
-            json!({ "query": query }),
-            "success_youtube_search",
-            "Готово",
-            "error_youtube_search",
-            "Не удалось выполнить поиск",
-        ),
-        Command::Home => (
-            "android_tv_home",
-            json!({}),
-            "success_home",
-            "Готово",
-            "error_home",
-            "Не удалось открыть главный экран",
-        ),
-        Command::Pause => (
-            "android_tv_pause",
-            json!({}),
-            "success_pause",
-            "Готово",
-            "error_pause",
-            "Не удалось поставить на паузу",
-        ),
-        Command::Resume => (
-            "android_tv_resume",
-            json!({}),
-            "success_resume",
-            "Готово",
-            "error_resume",
-            "Не удалось продолжить воспроизведение",
-        ),
-    };
-
-    match tv.execute_tool(tool, args).await {
-        Ok(_) => message(settings, success_key, success_default),
-        Err(error) => {
-            eprintln!("android-tv: {tool}: {error}");
-            message(settings, error_key, error_default)
+            alice::send(&mut stream, &alice::vocalize_frame(reply.trim()))?;
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::message;
+    use crate::commands;
     use jarvis_plugin_sdk::json;
 
     #[test]
-    fn empty_feedback_means_silence() {
-        let settings = json!({ "success_volume": "", "error_volume": "   " });
-        assert_eq!(message(&settings, "success_volume", "Готово"), None);
-        assert_eq!(message(&settings, "error_volume", "Ошибка"), None);
+    fn voice_reply_fields_are_independent_and_empty_means_silence() {
+        let command = json!({
+            "id":"test", "name":"test", "enabled":true,
+            "recognition":{"type":"simple","mode":"exact","phrases":["тест"]},
+            "action":{"type":"home"},
+            "replies":{"success":"Готово","error":""}
+        });
+        let matched = commands::match_command("тест", &[command]).unwrap();
+        assert_eq!(matched.success_reply, "Готово");
+        assert!(matched.error_reply.is_empty());
     }
 
     #[test]
-    fn feedback_is_independent_and_uses_defaults_only_when_missing() {
-        let settings = json!({
-            "success_volume": "Громкость установлена",
-            "error_volume": "",
-            "success_home": "Домой"
-        });
-        assert_eq!(
-            message(&settings, "success_volume", "Готово"),
-            Some("Громкость установлена".into())
-        );
-        assert_eq!(message(&settings, "error_volume", "Ошибка"), None);
-        assert_eq!(
-            message(&settings, "success_home", "Готово"),
-            Some("Домой".into())
-        );
-        assert_eq!(
-            message(&settings, "success_pause", "Готово"),
-            Some("Готово".into())
-        );
+    fn matching_does_not_import_old_manifest_settings() {
+        let empty: Vec<jarvis_plugin_sdk::Value> = Vec::new();
+        assert!(commands::match_command("включи телевизор", &empty).is_none());
     }
 }
