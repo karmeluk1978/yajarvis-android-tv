@@ -54,10 +54,10 @@ ZIP-пакет содержит в корне:
 
 На staging-исходниках выполнены:
 - `cargo fmt --all -- --check`;
-- `cargo clippy --all-targets -- -D warnings`;
-- `cargo test --all-targets` — 37 тестов;
-- `cargo build --release --target aarch64-unknown-linux-musl`;
-- проверка ZIP и SHA256 бинарника после распаковки.
+- `cargo clippy --locked --all-targets -- -D warnings`;
+- `cargo test --locked --all-targets` — 34 теста;
+- `cargo build --release --locked --target aarch64-unknown-linux-musl`;
+- проверка ARM64 ELF-бинарника, ZIP-пакета и SHA256 после распаковки.
 
 Эти проверки подтверждают сборку и автоматические тесты. Реальная работа на колонке и телевизоре в рамках этой сборки не проверялась.
 
