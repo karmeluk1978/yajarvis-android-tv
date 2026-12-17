@@ -885,47 +885,11 @@ impl AndroidTv {
         Ok(format!("'{}'", value.replace('\'', "'\\''")))
     }
 
-    fn parse_volume_range(output: &str) -> Result<(u32, u32), String> {
-        let range = output
-            .split_once("range [")
-            .map(|(_, tail)| tail)
-            .ok_or_else(|| format!("Не удалось определить диапазон громкости: {output}"))?;
-        let range = range
-            .split_once(']')
-            .map(|(value, _)| value)
-            .ok_or_else(|| format!("Некорректный диапазон громкости: {output}"))?;
-        let (min, max) = range
-            .split_once("..")
-            .ok_or_else(|| format!("Некорректный диапазон громкости: {output}"))?;
-        let min = min
-            .trim()
-            .parse::<u32>()
-            .map_err(|_| "Некорректное минимальное значение громкости".to_string())?;
-        let max = max
-            .trim()
-            .parse::<u32>()
-            .map_err(|_| "Некорректное максимальное значение громкости".to_string())?;
-        if max <= min {
-            return Err(format!("Недопустимый диапазон громкости: {min}..{max}"));
+    fn volume_command(volume: u64) -> Result<String, String> {
+        if volume > 100 {
+            return Err("Громкость должна быть от 0 до 100".into());
         }
-        Ok((min, max))
-    }
-
-    fn parse_volume_value(output: &str) -> Result<u32, String> {
-        let tail = output
-            .split_once("volume is ")
-            .map(|(_, tail)| tail)
-            .ok_or_else(|| format!("Не удалось прочитать текущее значение громкости: {output}"))?;
-        tail.split_whitespace()
-            .next()
-            .unwrap_or_default()
-            .parse::<u32>()
-            .map_err(|_| format!("Некорректное значение громкости: {output}"))
-    }
-
-    fn percent_to_volume_index(percent: u64, min: u32, max: u32) -> u32 {
-        let span = max - min;
-        min + ((span as u64 * percent + 50) / 100) as u32
+        Ok(format!("media volume --stream 3 --set {volume}"))
     }
 
     async fn execute_tool(&self, name: &str, args: Value) -> Result<Value, String> {
@@ -985,50 +949,25 @@ impl AndroidTv {
                     .get("volume")
                     .and_then(Value::as_u64)
                     .ok_or_else(|| "Параметр volume обязателен (0–100)".to_string())?;
-                if volume > 100 {
-                    return Err("Громкость должна быть от 0 до 100".into());
-                }
-                let current = device
-                    .shell("cmd media_session volume --get")
-                    .await
-                    .map_err(|e| e.to_string())?;
-                if !current.success() {
-                    return Err(format!(
-                        "Не удалось прочитать диапазон громкости: {}",
-                        current.stderr_text()
-                    ));
-                }
-                let (min, max) = Self::parse_volume_range(&current.stdout_text())?;
-                let index = Self::percent_to_volume_index(volume, min, max);
+                let command = Self::volume_command(volume)?;
                 let output = device
-                    .shell(&format!("cmd media_session volume --show --set {index}"))
+                    .shell(&command)
                     .await
-                    .map_err(|e| e.to_string())?;
+                    .map_err(|e| format!("Не удалось выполнить установку громкости: {e}"))?;
                 if !output.success() {
                     return Err(format!(
-                        "Не удалось установить громкость: {}",
+                        "Не удалось установить громкость: {} {}",
+                        output.stdout_text(),
                         output.stderr_text()
                     ));
                 }
-                let verify = device
-                    .shell("cmd media_session volume --get")
-                    .await
-                    .map_err(|e| format!("Не удалось проверить громкость: {e}"))?;
-                if !verify.success() {
-                    return Err(format!(
-                        "Не удалось прочитать установленную громкость: {}",
-                        verify.stderr_text()
-                    ));
-                }
-                let actual = Self::parse_volume_value(&verify.stdout_text())?;
-                if actual != index {
-                    return Err(format!(
-                        "Телевизор сообщил громкость {actual}, ожидалось {index}"
-                    ));
-                }
-                Ok(
-                    json!({"sent":true,"verified":true,"volume_percent":volume,"volume_index":index,"volume_actual":actual,"volume_min":min,"volume_max":max,"output":output.stdout_text()}),
-                )
+                Ok(json!({
+                    "sent": true,
+                    "verified": false,
+                    "volume_percent": volume,
+                    "command": command,
+                    "output": output.stdout_text()
+                }))
             }
             "android_tv_launch_app" => {
                 let package = args
@@ -1500,38 +1439,20 @@ mod tests {
     }
 
     #[test]
-    fn parses_android_volume_range() {
+    fn builds_classar_bridge_compatible_absolute_volume_command() {
         assert_eq!(
-            AndroidTv::parse_volume_range("[V] volume is 7 in range [0..25]").unwrap(),
-            (0, 25)
+            AndroidTv::volume_command(0).unwrap(),
+            "media volume --stream 3 --set 0"
         );
         assert_eq!(
-            AndroidTv::parse_volume_range("volume is 3 in range [1..15]").unwrap(),
-            (1, 15)
+            AndroidTv::volume_command(25).unwrap(),
+            "media volume --stream 3 --set 25"
         );
-    }
-
-    #[test]
-    fn maps_percentage_to_native_volume_index() {
-        assert_eq!(AndroidTv::percent_to_volume_index(0, 0, 25), 0);
-        assert_eq!(AndroidTv::percent_to_volume_index(50, 0, 25), 13);
-        assert_eq!(AndroidTv::percent_to_volume_index(100, 0, 25), 25);
-        assert_eq!(AndroidTv::percent_to_volume_index(50, 1, 15), 8);
-    }
-
-    #[test]
-    fn parses_volume_readback_value() {
         assert_eq!(
-            AndroidTv::parse_volume_value("[V] volume is 12 in range [0..25]").unwrap(),
-            12
+            AndroidTv::volume_command(100).unwrap(),
+            "media volume --stream 3 --set 100"
         );
-        assert!(AndroidTv::parse_volume_value("volume unknown").is_err());
-    }
-
-    #[test]
-    fn rejects_invalid_volume_ranges() {
-        assert!(AndroidTv::parse_volume_range("volume unknown").is_err());
-        assert!(AndroidTv::parse_volume_range("volume is 3 in range [5..5]").is_err());
+        assert!(AndroidTv::volume_command(101).is_err());
     }
 
     #[test]
