@@ -1,8 +1,8 @@
 {
   "id": "android-tv",
   "name": "Android TV",
-  "version": "0.1.0",
-  "description": "Управление Android TV по локальной сети через ADB: состояние, громкость, приложения и YouTube.",
+  "version": "0.6.0",
+  "description": "Управление Android TV по локальной сети через ADB с независимыми голосовыми командами и сообщениями для каждой команды.",
   "author": "karmeluk1978",
   "kind": "rust",
   "main": "android-tv",
@@ -14,6 +14,12 @@
     "tools"
   ],
   "min_core": "0.10.0",
+  "actions": [
+    {
+      "id": "manage-commands",
+      "label": "Управление командами"
+    }
+  ],
   "settings": [
     {
       "key": "tv_host",
@@ -32,6 +38,18 @@
       "label": "Тайм-аут подключения (сек.)",
       "type": "number",
       "default": 8
+    },
+    {
+      "key": "verify_app_launch",
+      "label": "Проверять запуск приложения",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "verify_app_stop",
+      "label": "Проверять остановку приложения",
+      "type": "bool",
+      "default": true
     }
   ]
 }
