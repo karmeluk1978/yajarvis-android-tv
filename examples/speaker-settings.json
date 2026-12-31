@@ -1,0 +1,164 @@
+{
+    "android-tv":  {
+                       "dialog_prompt_allowed":  true,
+                       "dialog_start_allowed":  true,
+                       "enabled":  true,
+                       "source":  "file",
+                       "official":  false,
+                       "installed_at":  "2026-12-30T18:00:08.127203167Z",
+                       "verified":  "none",
+                       "settings":  {
+                                        "tv_host":  "192.168.100.7",
+                                        "tv_port":  5555,
+                                        "connect_timeout_secs":  8,
+                                        "commands":  [
+                                                         {
+                                                             "name":  "Установить громкость",
+                                                             "group":  "Громкость",
+                                                             "enabled":  true,
+                                                             "priority":  30,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:установи\\s+громкость|сделай\\s+громкость|громкость(?:\\s+телевизора|\\s+на\\s+телевизоре|\\s+тв)?|звук(?:\\s+телевизора|\\s+на\\s+телевизоре))\\s*(?:на\\s*)?(\\d{1,3})\n",
+                                                             "action":  "volume: $1"
+                                                         },
+                                                         {
+                                                             "name":  "Открыть YouTube",
+                                                             "group":  "Приложения",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:открой|открыть|включи|запусти)\\s+ютуб\n",
+                                                             "action":  "launch: com.google.android.youtube.tv"
+                                                         },
+                                                         {
+                                                             "name":  "Найти на YouTube",
+                                                             "group":  "Приложения",
+                                                             "enabled":  true,
+                                                             "priority":  30,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:найди|поищи|покажи|включи)\\s+(?:на|в)\\s+ютуб(?:е)?\\s+(.+)\n",
+                                                             "action":  "search: app=com.google.android.youtube.tv|com.google.android.youtube url=\"https://www.youtube.com/results?search_query={q}\" query=\"$1\""
+                                                         },
+                                                         {
+                                                             "name":  "Пауза",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:пауза|поставь на паузу|приостанови)(?:\\s+на телевизоре)?\n",
+                                                             "action":  "adb: input keyevent 127"
+                                                         },
+                                                         {
+                                                             "name":  "Продолжить воспроизведение",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:продолжи|продолжить|возобнови)(?:\\s+воспроизведение)?(?:\\s+на телевизоре)?\n",
+                                                             "action":  "adb: input keyevent 126"
+                                                         },
+                                                         {
+                                                             "name":  "Вверх",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:на телевизоре\\s+)?(?:вверх|выше)(?:\\s+на телевизоре)?(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 19"
+                                                         },
+                                                         {
+                                                             "name":  "Вниз",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:на телевизоре\\s+)?(?:вниз|ниже)(?:\\s+на телевизоре)?(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 20"
+                                                         },
+                                                         {
+                                                             "name":  "Влево",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:на телевизоре\\s+)?(?:влево|налево)(?:\\s+на телевизоре)?(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 21"
+                                                         },
+                                                         {
+                                                             "name":  "Вправо",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:на телевизоре\\s+)?(?:вправо|направо)(?:\\s+на телевизоре)?(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 22"
+                                                         },
+                                                         {
+                                                             "name":  "ОК / Выбрать",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:ок|окей|okay|ok|выбери|подтверди)(?:\\s+на телевизоре)?(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 23"
+                                                         },
+                                                         {
+                                                             "name":  "Домой / Главный экран",
+                                                             "group":  "Навигация",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:^|\\s)(?:домой|на\\s+главный\\s+экран|главный\\s+экран|открой\\s+главный\\s+экран)(?:$|\\s)\n",
+                                                             "action":  "adb: input keyevent 3"
+                                                         },
+                                                         {
+                                                             "name":  "Открыть Netflix",
+                                                             "group":  "Приложения",
+                                                             "enabled":  true,
+                                                             "priority":  20,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:открой|открыть|включи|запусти)\\s+netflix\n",
+                                                             "action":  "launch: com.netflix.ninja"
+                                                         },
+                                                         {
+                                                             "name":  "Остановить воспроизведение",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:останови|остановить|прекрати|стоп)(?:\\s+(?:воспроизведение|видео|музыку|плеер))?\n",
+                                                             "action":  "adb: input keyevent 86"
+                                                         },
+                                                         {
+                                                             "name":  "Следующее видео или трек",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:следующее(?:\\s+(?:видео|трек|песню|композицию))?|следующий\\s+(?:трек|видео)|переключи\\s+на\\s+следующее)\n",
+                                                             "action":  "adb: input keyevent 87"
+                                                         },
+                                                         {
+                                                             "name":  "Предыдущее видео или трек",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:предыдущее(?:\\s+(?:видео|трек|песню|композицию))?|предыдущий\\s+(?:трек|видео)|верни\\s+предыдущее)\n",
+                                                             "action":  "adb: input keyevent 88"
+                                                         },
+                                                         {
+                                                             "name":  "Перемотка вперёд",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:перемотай|перемотка|промотай)\\s+вперед|вперед\\s+(?:по\\s+)?(?:видео|запись)\n",
+                                                             "action":  "adb: input keyevent 90"
+                                                         },
+                                                         {
+                                                             "name":  "Перемотка назад",
+                                                             "group":  "Воспроизведение",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:перемотай|перемотка|промотай)\\s+назад|(?:назад)\\s+(?:по\\s+)?(?:видео|запись)\n",
+                                                             "action":  "adb: input keyevent 89"
+                                                         },
+                                                         {
+                                                             "name":  "Переключить звук (Mute)",
+                                                             "group":  "Громкость",
+                                                             "enabled":  true,
+                                                             "priority":  25,
+                                                             "phrases":  "success: Готово\nerror: Ошибка\nregex: (?:переключи\\s+звук|отключи\\s+звук|выключи\\s+звук|включи\\s+звук|убери\\s+звук|верни\\s+звук|нажми\\s+mute)\n",
+                                                             "action":  "adb: input keyevent 164"
+                                                         }
+                                                     ],
+                                        "voice_feedback":  false,
+                                        "voice_rephrase":  false
+                                    }
+                   }
+}
