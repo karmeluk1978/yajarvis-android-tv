@@ -1,0 +1,226 @@
+{
+  "id": "android-tv",
+  "name": "Android TV",
+  "version": "0.10.2",
+  "description": "Управление Android TV по локальной сети через ADB с голосовыми командами, объявлениями и вопросами, голосовым уточнением после ошибки, виджетом главной и живой страницей настроек.",
+  "author": "karmeluk1978",
+  "kind": "rust",
+  "main": "android-tv",
+  "arch": "arm64",
+  "api": 2,
+  "category": "media",
+  "types": [
+    "tools",
+    "widget"
+  ],
+  "icon": "speaker",
+  "provides": [
+    "tools",
+    "events",
+    "panel_state"
+  ],
+  "min_core": "0.11.9",
+  "live_page": true,
+  "actions": [
+    {
+      "id": "check",
+      "label": "Проверить связь"
+    },
+    {
+      "id": "test-voice",
+      "label": "Проверить голосом"
+    },
+    {
+      "id": "ask-voice",
+      "label": "Спросить голосом"
+    },
+    {
+      "id": "announce-status",
+      "label": "Озвучить состояние"
+    },
+    {
+      "id": "cancel",
+      "label": "Отменить голосовое действие"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "tv-status",
+      "title": "Android TV",
+      "description": "Связь с телевизором, последняя команда и быстрые действия",
+      "default_size": "md",
+      "refresh_s": 30
+    }
+  ],
+  "permissions": [
+    "say",
+    "dialog",
+    "dialog.start",
+    "dialog.prompt",
+    "dialog.listen",
+    "dialog.rephrase",
+    "dialog.context",
+    "dialog.complete"
+  ],
+  "settings": [
+    {
+      "key": "tv_host",
+      "label": "IP-адрес или имя Android TV",
+      "type": "text",
+      "default": "192.168.100.5"
+    },
+    {
+      "key": "tv_port",
+      "label": "ADB TCP-порт",
+      "type": "number",
+      "default": 5555
+    },
+    {
+      "key": "connect_timeout_secs",
+      "label": "Тайм-аут подключения (сек.)",
+      "type": "number",
+      "default": 8
+    },
+    {
+      "key": "voice_feedback",
+      "label": "Озвучивать результаты команд",
+      "type": "bool",
+      "default": false,
+      "hint": "Включить голосовые объявления результата или ошибки через динамик колонки. По умолчанию выключено."
+    },
+    {
+      "key": "voice_rephrase",
+      "label": "Переформулировать ответы моделью",
+      "type": "bool",
+      "default": false,
+      "hint": "Ответы команд можно переформулировать через dialog.rephrase. Запрос может быть платным; при ошибке остаётся исходный текст."
+    },
+    {
+      "key": "voice_prompt",
+      "label": "Стиль голосового разговора",
+      "type": "textarea",
+      "default": "Отвечай коротко, дружелюбно и по делу. Ты помогаешь управлять Android TV.",
+      "hint": "Инструкция для «Проверить голосом» и голосовых вопросов. Требует согласия «Задавать стиль разговора»; до 2000 символов."
+    },
+    {
+      "key": "voice_followup",
+      "label": "Голосовое уточнение после ошибки",
+      "type": "bool",
+      "default": false,
+      "hint": "После ошибки команды запомнить один вопрос и задать его отдельным разговором, когда текущий диалог безопасно завершится. Требует согласия «Начинать голосовой диалог». Новая команда, выключение плагина или отзыв согласия отменяют вопрос."
+    },
+    {
+      "key": "voice_followup_question",
+      "label": "Вопрос после ошибки",
+      "type": "textarea",
+      "default": "Не получилось выполнить команду на телевизоре. Что сделать?",
+      "visible_if": "voice_followup",
+      "hint": "Текст вопроса до 600 символов. Можно использовать {error} — краткое описание ошибки."
+    },
+    {
+      "key": "voice_profile",
+      "label": "Профиль озвучки",
+      "type": "text",
+      "default": "",
+      "options_source": "assistant_profiles",
+      "hint": "ID ассистента для голосовых объявлений и вопросов. Пусто — активный ассистент колонки."
+    },
+    {
+      "key": "voice_volume",
+      "label": "Громкость голосовых объявлений",
+      "type": "range",
+      "default": 0,
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "hint": "0 — как в колонке; 1–10 — запросить громкость объявления (ночью колонка ограничит её сама)."
+    },
+    {
+      "key": "commands",
+      "label": "Команды управления Android TV",
+      "type": "table",
+      "hint": "Одна запись — одна голосовая команда. Фразы и действие задаются текстовым DSL; примеры — в «? Инструкция» (HELP.md). Команды собраны в группы: «Создать группу» рядом с названием настроек, затем «Добавить команду» в нужной группе. Группы можно сворачивать и переименовывать.",
+      "add_label": "Добавить команду",
+      "item_label": "команда",
+      "max_items": 200,
+      "group_by": "group",
+      "group_none_label": "Без группы",
+      "add_group_label": "Создать группу",
+      "inline_editor": false,
+      "row_toggle": true,
+      "scroll": true,
+      "columns": [
+        {
+          "key": "name",
+          "label": "Название команды"
+        }
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Название команды",
+          "section": "Основное",
+          "type": "text",
+          "required": true,
+          "hint": "Произвольное название для списка команд."
+        },
+        {
+          "key": "group",
+          "label": "Группа",
+          "section": "Основное",
+          "type": "text",
+          "default": "",
+          "hint": "Служебное поле: название группы в списке команд. Пусто — «Без группы». В редакторе скрыто; меняется переименованием группы.",
+          "hidden": true
+        },
+        {
+          "key": "enabled",
+          "label": "Команда включена",
+          "section": "Основное",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "priority",
+          "label": "Приоритет",
+          "section": "Основное",
+          "type": "number",
+          "default": 0,
+          "hint": "От -1000 до 1000. Большее значение выбирается раньше."
+        },
+        {
+          "key": "speakers",
+          "label": "Разрешённые говорящие",
+          "section": "Доступ",
+          "type": "text",
+          "default": "",
+          "hint": "Необязательно: ID или имена говорящих через запятую. Пусто — команда доступна всем."
+        },
+        {
+          "key": "require_recognized",
+          "label": "Только уверенно узнанный говорящий",
+          "section": "Доступ",
+          "type": "bool",
+          "default": false,
+          "hint": "Не выполнять команду, если колонка не узнала говорящего."
+        },
+        {
+          "key": "phrases",
+          "label": "Фразы (DSL)",
+          "section": "Распознавание",
+          "type": "textarea",
+          "required": true,
+          "hint": "Одно правило на строку: exact:, contains:, words: или regex:. Строки success: и error: задают ответы, строки > success: и > error: переопределяют ответ предыдущего правила."
+        },
+        {
+          "key": "action",
+          "label": "Действие (DSL)",
+          "section": "Действия",
+          "type": "textarea",
+          "required": true,
+          "hint": "Одна строка — один шаг. Доступны adb:, script, launch:, stop:, volume:, search:. Директивы on_error: stop|continue и timeout: N."
+        }
+      ]
+    }
+  ]
+}
